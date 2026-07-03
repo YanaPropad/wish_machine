@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Автомат удачи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0b1730;
+    --bg-deep2:#162749;
+    --gold:#d9ad3d;
+    --gold-bright:#f6d675;
+    --red:#c23b2e;
+    --teal:#4a8f97;
+    --cream:#f6efdd;
+    --ink:#0b1730;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    height:100vh;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 50% -10%, #1e3a66 0%, transparent 55%),
+      radial-gradient(ellipse at 15% 110%, #2a1330 0%, transparent 50%),
+      linear-gradient(180deg, var(--bg-deep) 0%, #060d1c 100%);
+    font-family:'Manrope', sans-serif;
+    color:var(--cream);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:36px 16px 60px;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* ambient sparkle dust */
+  .dust{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+    background-image:
+      radial-gradient(1.5px 1.5px at 10% 20%, var(--gold-bright), transparent),
+      radial-gradient(1.5px 1.5px at 80% 30%, var(--gold-bright), transparent),
+      radial-gradient(1px 1px at 60% 70%, var(--cream), transparent),
+      radial-gradient(1.5px 1.5px at 30% 80%, var(--gold-bright), transparent),
+      radial-gradient(1px 1px at 90% 85%, var(--cream), transparent),
+      radial-gradient(1.5px 1.5px at 45% 45%, var(--gold-bright), transparent);
+    background-size: 100% 100%;
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.25;}to{opacity:.6;}}
+
+  header{
+    position:relative;
+    z-index:1;
+    text-align:center;
+    margin-bottom:8px;
+    max-width:520px;
+  }
+  .eyebrow{
+    font-family:'Manrope',sans-serif;
+    font-weight:700;
+    letter-spacing:.35em;
+    font-size:11px;
+    color:var(--teal);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Bungee', cursive;
+    font-size:clamp(28px, 7vw, 44px);
+    line-height:1.05;
+    margin:0 0 12px;
+    background:linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 55%, #a9761f 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow: 0 2px 0 rgba(0,0,0,.25);
+    letter-spacing:.02em;
+  }
+  header p{
+    font-size:14.5px;
+    line-height:1.5;
+    color:#c9d3e6;
+    margin:0 auto;
+    max-width:420px;
+  }
+  header p b{color:var(--gold-bright); font-weight:800;}
+
+  .prizes-title{
+    margin-top: 28px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #eddfa0;
+}
+
+  .stat-cards{
+    position:relative;
+    z-index:1;
+    width:min(94vw, 720px);
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+    margin-top:6px;
+  }
+  .stat-card{
+    background:rgba(22,39,73,.55);
+    border:1px solid rgba(217,173,61,.35);
+    border-radius:14px;
+    padding:14px 0px 14px;
+    text-align:center;
+    backdrop-filter:blur(6px);
+    display:flex;
+    flex-direction:column;
+  }
+  .stat-card .icon-box{
+    height:min(100px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:6px;
+  }
+  .stat-card .icon-box img{
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+    border-radius:6px;
+  }
+  .stat-card .icon-box .emoji{
+    font-size:64px;
+  }
+  .stat-card .stat-name{
+    font-weight:800;
+    font-size:14px;
+    color:var(--cream);
+    margin-bottom:5px;
+    line-height:1.2;
+    min-height:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stat-card .stat-meta{
+    font-size:10.5px;
+    line-height:1.55;
+    color:#b9c3dc;
+    margin-top:auto;
+  }
+  .stat-card .stat-subtitle{
+    margin-top:-6px;
+    margin-bottom:8px;
+    font-size:12px;
+    line-height:1.3;
+    color:#ffffff;
+  }
+  @media (max-width:420px){
+    .stat-cards{ grid-template-columns:repeat(2, 1fr); }
+  }
+
+  .machine-stage{
+    position:relative;
+    z-index:1;
+    width:min(92vw, 600px);
+    margin-top:-30px;
+    filter: drop-shadow(0 30px 40px rgba(0,0,0,.55));
+  }
+
+  .machine-wrap{
+    position:relative;
+    width:100%;
+    transform-origin:50% 85%;
+    animation: idle-glow 3.4s ease-in-out infinite;
+  }
+  .machine-wrap.shaking{
+    animation: machine-shake .45s ease-in-out infinite;
+  }
+  @keyframes idle-glow{
+    0%,100%{ filter: drop-shadow(0 0 14px rgba(217,173,61,.25)); }
+    50%{ filter: drop-shadow(0 0 26px rgba(246,214,117,.55)); }
+  }
+  @keyframes machine-shake{
+    0%,100%{ transform: translate(0,0) rotate(0deg); }
+    25%{ transform: translate(-1.5px,1px) rotate(-.3deg); }
+    50%{ transform: translate(1.5px,-1px) rotate(.3deg); }
+    75%{ transform: translate(-1px,-1.5px) rotate(-.2deg); }
+  }
+
+  .automat-img{
+    display:block;
+    width:100%;
+    height:auto;
+    position:relative;
+    z-index:3;
+    pointer-events:none;
+    user-select:none;
+    -webkit-user-drag:none;
+  }
+
+  .reel-window{
+    position:absolute;
+    left:24.9%;
+    top:40.14%;
+    width:48.93%;
+    height:21.97%;
+    z-index:2;
+    overflow:hidden;
+    background:#050a16;
+    box-shadow: inset 0 6px 14px rgba(0,0,0,.75), inset 0 -6px 14px rgba(0,0,0,.6);
+    border-radius:2px;
+  }
+  .reel-display{
+    height: 100%;
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    padding:0% 6%;
+  }
+  .reel-display .icon-box{
+    flex:0 0 auto;
+    height:70%;
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:0;
+  }
+  .reel-display .icon-box img{
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+  }
+  .reel-display .icon-box .emoji{
+    font-size:calc(var(--winH, 100px) * 0.5);
+    line-height:1;
+  }
+  .reel-display .reel-name{
+    font-family:'Manrope', sans-serif;
+    font-weight:700;
+    font-size:clamp(9px, 2.3vw, 12px);
+    color:var(--cream);
+    text-align:center;
+    line-height:1.15;
+    max-width:100%;
+  }
+  .reel-window.flash-win{
+    animation: reel-flash .9s ease;
+  }
+  @keyframes reel-flash{
+    0%{ box-shadow: inset 0 0 0 rgba(246,214,117,0); background:#050a16; }
+    35%{ box-shadow: inset 0 0 40px rgba(246,214,117,.9); background:#3a2f0a; }
+    100%{ box-shadow: inset 0 0 0 rgba(246,214,117,0); background:#050a16; }
+  }
+  .reel-window::before{
+    content:'';
+    position:absolute; inset:0;
+    z-index:5;
+    pointer-events:none;
+    background:linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 78%, rgba(0,0,0,.55) 100%);
+  }
+
+  .spin-hotspot{
+    position:absolute;
+    left:62%;
+    top:73%;
+    width:20%;
+    height:11%;
+    z-index:4;
+    border-radius:50%;
+    cursor:pointer;
+    background:transparent;
+  }
+  .spin-hotspot .ring{
+    position:absolute; inset:-6%;
+    border-radius:50%;
+    border:2px solid rgba(246,214,117,0);
+    transition:border-color .2s ease, box-shadow .2s ease;
+  }
+  .spin-hotspot:hover .ring{
+    border-color: rgba(246,214,117,.85);
+    box-shadow:0 0 16px rgba(246,214,117,.55);
+  }
+
+  .pull-btn{
+    position:relative;
+    z-index:2;
+    margin-top:-60px;
+    font-family:'Bungee', cursive;
+    font-size:15px;
+    letter-spacing:.04em;
+    color:var(--ink);
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border:none;
+    padding:15px 34px;
+    border-radius:40px;
+    cursor:pointer;
+    box-shadow: 0 8px 0 #8a6a1c, 0 12px 20px rgba(0,0,0,.45);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .pull-btn:active{
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #8a6a1c, 0 6px 12px rgba(0,0,0,.4);
+  }
+  .pull-btn:disabled{
+    opacity:.6;
+    cursor:default;
+    transform:none;
+    box-shadow: 0 8px 0 #8a6a1c, 0 12px 20px rgba(0,0,0,.45);
+  }
+
+  /* ticket / prize reveal */
+  .ticket-slot{
+    position:absolute;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    pointer-events:none;
+    z-index:20;
+  }
+
+  .ticket{
+    position:relative;
+    margin-top:-6px;
+    background: repeating-linear-gradient(135deg, #fff 0 2px, #fdf7e6 2px 4px);
+    background-color:var(--cream);
+    color:var(--ink);
+    border-radius:10px;
+    padding:20px 20px 18px;
+    box-shadow:0 18px 30px rgba(0,0,0,.45);
+    opacity:0;
+    transform: translateY(-40px) scaleY(.85);
+    transform-origin:top center;
+    transition: transform .55s cubic-bezier(.2,.9,.25,1.2), opacity .4s ease;
+    text-align:center;
+    display:none;
+    pointer-events:auto;
+    width: min(94vw, 560px);
+    padding: 28px 28px 24px;
+    border-radius: 14px;
+  }
+  .ticket.show{
+    display:block;
+    opacity:1;
+    transform: translateY(0) scaleY(1);
+  }
+  .ticket .stub-label{
+    font-family:'Bungee', cursive;
+    font-size:12px;
+    letter-spacing:.15em;
+    color:var(--red);
+    margin-bottom:10px;
+  }
+  .ticket .prize-frame{
+    width:150px;
+    height:150px;
+    margin:0 auto 14px;
+    border-radius:8px;
+    overflow:hidden;
+    background:#efe6c9;
+    border:3px solid var(--gold);
+    box-shadow: 0 6px 14px rgba(0,0,0,.2);
+  }
+  .ticket .prize-frame img{
+    width:100%; height:100%; object-fit:contain; padding:6px;
+  }
+  .ticket h2{
+    font-family:'Manrope', sans-serif;
+    font-weight:800;
+    font-size:17px;
+    margin:0 0 6px;
+    color:var(--ink);
+  }
+  .ticket p{
+    font-size:16px;
+    line-height:1.5;
+    color:#322406;
+    margin:0 0 16px;
+  }
+  .ticket .again{
+    font-family:'Manrope', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    color:var(--ink);
+    background:transparent;
+    border:2px solid var(--ink);
+    padding:9px 18px;
+    border-radius:30px;
+    cursor:pointer;
+  }
+  .ticket .again:hover{ background: var(--ink); color:var(--cream); }
+
+  footer{
+    margin-top:34px;
+    font-size:11.5px;
+    color:#5b6884;
+    text-align:center;
+    z-index:1;
+  }
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed;
+    top:-10px;
+    width:8px; height:14px;
+    z-index:50;
+    pointer-events:none;
+    border-radius:2px;
+    animation-name: fall;
+    animation-timing-function: linear;
+    animation-fill-mode:forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(100vh) rotate(600deg); opacity:.9; }
+  }
+
+  .screen-flash{
+    position:fixed;
+    inset:0;
+    background:gold;
+    opacity:0;
+    pointer-events:none;
+    z-index:60;
+  }
+  .screen-flash.active{
+    animation: screenflash .9s ease;
+  }
+  @keyframes screenflash{
+    0%{ opacity:0; }
+    35%{ opacity:.75; }
+    100%{ opacity:0; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .machine-wrap, .idle-glow, .lever-hint, .dust{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="dust"></div>
+<div class="screen-flash" id="screenFlash"></div>
+
+<header>
+  <h1>ПИТЕРСКАЯ ЛУДКА</h1>
+</header>
+
+<div class="machine-stage">
+  <div class="machine-wrap" id="machineWrap">
+    <div class="reel-window" id="reelWindow">
+      <div class="reel-display" id="reelDisplay">
+      </div>
+    </div>
+    <img class="automat-img" src="images/automate.png">
+  </div>
+</div>
+
+<button class="pull-btn" id="pullBtn">ПОТЯНУТЬ РЫЧАГ</button>
+
+<div class="prizes-title">
+    ✨ Что может выпасть? ✨
+</div>
+
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="icon-box"><span class="emoji">☹️</span></div>
+    <div class="stat-name">Ничего</div>
+    <div class="stat-meta">Шанс: 85.9%<br>Счастье: 😐 0%</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="icon-box" id="cardMagnet"></div>
+    <div class="stat-name">
+      Магнитик
+    </div>
+    <div class="stat-subtitle">
+      «Я ❤️ Санкт-Петербург»
+    </div>
+    <div class="stat-meta">
+      Шанс: 10%<br>
+      Счастье: 🙂 50%
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="icon-box" id="cardPhoto"></div>
+    <div class="stat-name">Фото с Норманом</div>
+    <div class="stat-subtitle">
+    с подписью <br> «Желаем удачной защиты!»
+    </div>
+    <div class="stat-meta">Шанс: 4%<br>Счастье: 😊 75%</div>
+  </div>
+  <div class="stat-card">
+    <div class="icon-box" id="legendaryLoot"><span class="emoji">⭐</span></div>
+    <div class="stat-name">Legendary loot</div>
+    <div class="stat-meta">Шанс: 0.1%<br>Счастье: 😍 100%</div>
+  </div>
+</div>
+
+
+<div class="ticket-slot">
+  <div class="ticket" id="ticket">
+    <div class="stub-label" id="ticketLabel">★ Ваш приз ★</div>
+    <div class="prize-frame"><img id="prizeImg" src="" alt=""></div>
+    <h2 id="prizeName"></h2>
+    <p id="prizeCaption"></p>
+  </div>
+</div>
+
+<script>
+const MAGNET_IMG = "images/magnet.png";
+const PHOTO_IMG = "images/photo_gen.png";
+const ZEFIR_IMG = "images/zephir.png";
+const BOX_EMOJI = "☹️";
+const LOOT_EMOJI = "⭐";
+
+document.getElementById('cardMagnet').innerHTML = '<img src="' + MAGNET_IMG + '" alt="Магнитик">';
+document.getElementById('cardPhoto').innerHTML = '<img src="' + PHOTO_IMG + '" alt="Фото с Норманом">';
+document.getElementById('legendaryLoot').innerHTML = '<span class="emoji">⭐</span>' ;
+
+// пул для случайной прокрутки (без финального суперприза)
+const loot = [
+  [BOX_EMOJI, "Ничего"],
+  [BOX_EMOJI, "Ничего"],
+  [BOX_EMOJI, "Ничего"],
+  [MAGNET_IMG, "Магнитик"],
+  [PHOTO_IMG, "Фото с Норманом"]
+];
+
+const reelDisplay = document.getElementById('reelDisplay');
+const reelWindow = document.getElementById('reelWindow');
+const machine = document.getElementById('machineWrap');
+const pullBtn = document.getElementById('pullBtn');
+const ticket = document.getElementById('ticket');
+const ticketLabel = document.getElementById('ticketLabel');
+const prizeImg = document.getElementById('prizeImg');
+const prizeName = document.getElementById('prizeName');
+const prizeCaption = document.getElementById('prizeCaption');
+const screenFlash = document.getElementById('screenFlash');
+
+let spinning = false;
+
+function isImage(icon){
+  return typeof icon === "string" && (icon.startsWith("data:image") || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(icon));
+}
+
+function renderIcon(icon, name){
+  reelDisplay.innerHTML = '';
+
+  const iconBox = document.createElement('div');
+  iconBox.className = 'icon-box';
+
+  // ЭМОДЗИ = если НЕ png/jpg
+  const isImg = typeof icon === "string" && (
+    icon.includes(".png") ||
+    icon.includes(".jpg") ||
+    icon.includes(".jpeg")
+  );
+
+  if(isImg){
+    const img = document.createElement('img');
+    img.src = icon;
+    img.alt = name;
+    iconBox.appendChild(img);
+  } else {
+    const span = document.createElement('span');
+    span.className = 'emoji';
+    span.textContent = icon;
+    iconBox.appendChild(span);
+  }
+
+  const label = document.createElement('div');
+  label.className = 'reel-name';
+  label.textContent = name || "";
+
+  reelDisplay.appendChild(iconBox);
+  reelDisplay.appendChild(label);
+}
+
+function confettiBurst(){
+  const colors = ['#d9ad3d','#f6d675','#c23b2e','#4a8f97','#f6efdd'];
+  for(let i=0;i<40;i++){
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration = (2.2 + Math.random()*1.6) + 's';
+    p.style.animationDelay = (Math.random()*0.4) + 's';
+    p.style.transform = 'rotate(' + Math.floor(Math.random()*360) + 'deg)';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 4200);
+  }
+}
+
+function spin(){
+  if(spinning) return;
+  spinning = true;
+  pullBtn.disabled = true;
+  ticket.classList.remove('show');
+
+  machine.classList.add('shaking');
+
+  let sequence = [];
+  for(let i=0;i<28;i++){
+    sequence.push(loot[Math.floor(Math.random()*loot.length)]);
+  }
+
+  // драматичная концовка — подкрутка судьбы
+  sequence.push([BOX_EMOJI, "Ничего"]);
+  sequence.push([BOX_EMOJI, "Ничего"]);
+  sequence.push([PHOTO_IMG, "Фото с Норманом"]);
+  sequence.push([MAGNET_IMG, "Магнитик"]);  
+  sequence.push([BOX_EMOJI, "Ничего"]);
+  sequence.push([PHOTO_IMG, "Фото с Норманом"]);
+  sequence.push([LOOT_EMOJI, "Legendary loot"]);
+
+  let index = 0;
+  let speed = 80;
+
+  function tick(){
+    const item = sequence[index];
+    renderIcon(item[0], item[1]);
+    index++;
+
+    if(index < sequence.length){
+      if(index > 18){
+        speed += 22;
+      }
+      setTimeout(tick, speed);
+    }else{
+      machine.classList.remove('shaking');
+      reelWindow.classList.add('flash-win');
+      screenFlash.classList.add('active');
+      setTimeout(()=>{
+        screenFlash.classList.remove('active');
+        reelWindow.classList.remove('flash-win');
+      }, 900);
+      setTimeout(showResult, 950);
+    }
+  }
+  tick();
+}
+
+function showResult(){
+  prizeImg.src = ZEFIR_IMG;
+  prizeImg.alt = "Кронштадтский зефир";
+  ticketLabel.innerHTML = `
+  <div style="font-size:18px;">✨ LEGENDARY LOOT ✨</div>
+  <div style="font-size:18px;">★★★★★ <br> RARITY</div>`;
+  prizeName.textContent = "🍥 Кронштадтский зефир";
+  prizeCaption.innerHTML = "Шанс: 0.1% &nbsp; Счастье: 😍 100%<br>+100 к счастью &nbsp; +100 к чаепитию";
+
+  ticket.classList.add('show');
+  confettiBurst();
+
+  spinning = false;
+  pullBtn.disabled = false;
+}
+
+pullBtn.addEventListener('click', spin);
+</script>
+
+</body>
+</html>
